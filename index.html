@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Ágil & Panel de Control</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Animaciones suaves */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.97) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Ocultar flechas en input numérico */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Barra de Navegación Superior -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Logo / Identidad -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-lg leading-tight tracking-tight">Registro<span class="text-indigo-600">Express</span></h1>
+                    <p class="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                        <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="connection-text">Conectando...</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Selector de Vistas -->
+            <nav class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                <button id="nav-registro" onclick="switchView('registro')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                    </svg>
+                    <span>Registro Ágil</span>
+                </button>
+                <button id="nav-admin" onclick="handleAdminNavClick()" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-white/60">
+                    <svg id="admin-lock-icon" class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    <span>Panel de Control</span>
+                    <span id="admin-badge-count" class="hidden sm:inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-100 text-indigo-700">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+        <!-- ========================================== -->
+        <!-- VISTA 1: REGISTRO ÁGIL (PÚBLICA / KIOSCO)  -->
+        <!-- ========================================== -->
+        <section id="view-registro" class="max-w-xl mx-auto animate-fade-in">
+            
+            <!-- Tarjeta Principal de Registro -->
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200/80 overflow-hidden">
+                <!-- Cabecera de tarjeta -->
+                <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-6 sm:px-8 py-7 text-white relative overflow-hidden">
+                    <div class="absolute right-0 top-0 w-40 h-40 bg-indigo-500/10 rounded-full -mr-12 -mt-12 blur-2xl"></div>
+                    <div class="flex items-start justify-between gap-4 relative z-10">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/20 mb-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                Ingreso Rápido en 2 Pasos
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Nuevo Registro</h2>
+                            <p class="text-slate-300 text-sm mt-1">Complete su nombre y documento de identidad para acreditarse.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formulario Ultra Rápido -->
+                <form id="quick-register-form" class="p-6 sm:p-8 space-y-6" novalidate>
+                    
+                    <!-- Campo 1: Nombre Completo -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="input-fullname" class="block text-sm font-bold text-slate-800">
+                                Nombre Completo <span class="text-rose-500">*</span>
+                            </label>
+                            <span id="name-status" class="text-xs font-medium text-slate-400">Mín. 3 caracteres</span>
+                        </div>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                </svg>
+                            </div>
+                            <input 
+                                type="text" 
+                                id="input-fullname" 
+                                autocomplete="off"
+                                placeholder="Ej. María Fernanda Quispe Torres"
+                                class="w-full pl-11 pr-4 py-4 text-base sm:text-lg font-medium bg-slate-50 border-2 border-slate-200 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10 outline-none transition-all"
+                                required
+                            >
+                        </div>
+                        <p id="error-fullname" class="hidden mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                            <span>Ingrese un nombre válido (mínimo 3 caracteres).</span>
+                        </p>
+                    </div>
+
+                    <!-- Campo 2: DNI (8 dígitos) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="input-dni" class="block text-sm font-bold text-slate-800">
+                                Número de DNI <span class="text-rose-500">*</span>
+                            </label>
+                            <span id="dni-counter" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">0 / 8 dígitos</span>
+                        </div>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+                                </svg>
+                            </div>
+                            <input 
+                                type="text" 
+                                id="input-dni" 
+                                inputmode="numeric"
+                                pattern="[0-9]*"
+                                maxlength="8"
+                                autocomplete="off"
+                                placeholder="Ingrese 8 dígitos (Ej. 74859612)"
+                                class="w-full pl-11 pr-12 py-4 text-lg sm:text-xl font-bold tracking-widest bg-slate-50 border-2 border-slate-200 rounded-2xl text-slate-900 placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal placeholder:text-base focus:bg-white focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10 outline-none transition-all"
+                                required
+                            >
+                            <!-- Icono de validación DNI -->
+                            <div id="dni-valid-badge" class="hidden absolute inset-y-0 right-0 pr-4 flex items-center text-emerald-500">
+                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <p id="error-dni" class="hidden mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                            <span id="error-dni-text">El DNI debe tener exactamente 8 dígitos numéricos.</span>
+                        </p>
+                    </div>
+
+                    <!-- Controles de Modo Kiosco y Limpieza -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1 pb-1 border-t border-slate-100">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                            <input type="checkbox" id="kiosk-mode-toggle" checked class="sr-only peer">
+                            <div class="w-10 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600 relative"></div>
+                            <span class="text-xs sm:text-sm font-medium text-slate-600 group-hover:text-slate-900">Modo Kiosco (auto-enfocar siguiente)</span>
+                        </label>
+
+                        <button type="button" onclick="resetRegistrationForm(true)" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors px-2 py-1 rounded-lg hover:bg-slate-100">
+                            Limpiar campos
+                        </button>
+                    </div>
+
+                    <!-- Botón Principal de Envío -->
+                    <button 
+                        type="submit" 
+                        id="btn-submit-register"
+                        class="w-full py-4 px-6 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-base sm:text-lg rounded-2xl shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span>Registrar Ahora</span>
+                        <kbd class="hidden sm:inline-block ml-1 px-2 py-0.5 text-[11px] font-semibold bg-indigo-500/50 text-indigo-100 rounded border border-indigo-400/30">Enter ↵</kbd>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Indicador Sutil en Vivo: Número de Atención Actual en Pantalla de Registro -->
+            <div class="mt-4 bg-white border border-slate-200/90 rounded-2xl px-5 py-3.5 shadow-xs flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-600">Atención actual en ventanilla:</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="live-reg-current-ticket" class="font-mono font-extrabold text-sm sm:text-base px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        En espera de inicio
+                    </span>
+                </div>
+            </div>
+
+            <!-- Tarjeta de Confirmación / Comprobante Final de Registro -->
+            <div id="ticket-confirmation-card" class="hidden mt-6 bg-white border-2 border-emerald-500/80 rounded-3xl p-6 shadow-xl shadow-emerald-900/5 animate-fade-in relative overflow-hidden">
+                <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500"></div>
+                
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 block">¡Registro Completado!</span>
+                            <span class="text-xs text-slate-500" id="ticket-time">12/12/2026 • 09:40:00</span>
+                        </div>
+                    </div>
+                    <button onclick="hideTicketCard()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer" title="Cerrar comprobante">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- Datos del Registrado -->
+                <div class="bg-slate-50 rounded-2xl px-4 py-3 mb-4 border border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Titular del Turno</p>
+                        <h3 class="font-bold text-slate-900 text-base sm:text-lg" id="ticket-name">Nombre Registrado</h3>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Documento (DNI)</p>
+                        <p id="ticket-dni" class="font-mono font-bold text-slate-800 text-sm sm:text-base">00000000</p>
+                    </div>
+                </div>
+
+                <!-- Comparativa Grande: Tu Ticket vs Número de Atención Actual -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Bloque A: Tu Número de Ticket -->
+                    <div class="bg-indigo-600 text-white rounded-2xl p-4 text-center shadow-md shadow-indigo-600/20 flex flex-col justify-center">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-indigo-200">Tu Número de Ticket</span>
+                        <div id="ticket-number" class="text-4xl sm:text-5xl font-black font-mono tracking-tight my-1">#001</div>
+                        <span class="text-xs text-indigo-100 font-medium">Conserve este número</span>
+                    </div>
+
+                    <!-- Bloque B: Número de Atención Actual -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-4 text-center shadow-md flex flex-col justify-center border border-slate-800">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Número de Atención Actual</span>
+                        <div id="ticket-current-serving" class="text-3xl sm:text-4xl font-black font-mono tracking-tight text-emerald-400 my-1.5">--</div>
+                        <span id="ticket-wait-message" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 inline-block mx-auto">
+                            Calculando espera...
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================================================= -->
+        <!-- VISTA 2: PANEL DE CONTROL PROTEGIDO (ADMIN)       -->
+        <!-- ================================================= -->
+        <section id="view-admin" class="hidden space-y-6 animate-fade-in">
+            
+            <!-- Cabecera del Panel -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                            Sesión Protegida Activa
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Panel de Control Administrativo</h2>
+                    <p class="text-sm text-slate-500">Supervisión en tiempo real, llamado de turnos y gestión de asistencia.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openSecurityModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                        <span>Cambiar Clave</span>
+                    </button>
+                    <button onclick="lockAdminPanel()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>Bloquear Panel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- MÓDULO DESTACADO: CONTROL DE ATENCIÓN EN VIVO -->
+            <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-indigo-950/15 border border-indigo-900/50">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    
+                    <!-- Información del Turno Actual -->
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl px-6 py-4 text-center min-w-[165px]">
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-indigo-300 block">En Atención Actual</span>
+                            <div id="admin-current-ticket-display" class="text-4xl sm:text-5xl font-black font-mono text-emerald-400 mt-1">
+                                ---
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/25 mb-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Control de Atención en Vivo
+                            </div>
+                            <h3 id="admin-current-person-name" class="text-xl sm:text-2xl font-extrabold text-white">
+                                En espera de iniciar llamados
+                            </h3>
+                            <p id="admin-current-person-meta" class="text-sm text-slate-300 mt-0.5">
+                                Presione "Llamar Siguiente Ticket" para iniciar la atención.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Botonera de Control de Turnos -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="callPreviousTicket()" class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer" title="Retroceder al ticket anterior">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+                            <span>Anterior</span>
+                        </button>
+
+                        <button onclick="resetCurrentAttention()" class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-sm font-bold bg-white/10 hover:bg-rose-500/20 text-slate-200 hover:text-rose-200 border border-white/15 transition-all cursor-pointer" title="Pausar / Reiniciar atención actual">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Pausar</span>
+                        </button>
+
+                        <button onclick="callNextTicket()" id="btn-call-next" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl text-base font-extrabold bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer">
+                            <span>Llamar Siguiente Ticket</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Tarjetas de Métricas (KPIs) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- KPI 1: Total Registrados -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Registrados</p>
+                        <p id="kpi-total" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                        <p class="text-xs text-slate-500 mt-1">Base de datos general</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    </div>
+                </div>
+
+                <!-- KPI 2: En Espera en Cola -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">En Espera</p>
+                        <p id="kpi-waiting" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                        <p class="text-xs text-slate-500 mt-1">Pendientes de atención</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Ya Atendidos -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Atendidos</p>
+                        <p id="kpi-attended" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                        <p id="kpi-today-date" class="text-xs text-slate-500 mt-1">Turnos completados</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Último Ingreso -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div class="min-w-0 pr-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Último Registro</p>
+                        <p id="kpi-last-name" class="text-base font-bold text-slate-900 mt-1.5 truncate">Sin registros aún</p>
+                        <p id="kpi-last-time" class="text-xs text-slate-500 mt-1">--:--:--</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Herramientas, Filtros y Exportación -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    
+                    <!-- Buscador en tiempo real -->
+                    <div class="relative flex-1 max-w-md">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="admin-search" 
+                            oninput="renderTable()"
+                            placeholder="Buscar por Nombre, DNI o #Ticket..." 
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 outline-none transition-all"
+                        >
+                    </div>
+
+                    <!-- Filtros y Acciones -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Filtro de Estado de Turno -->
+                        <select id="admin-filter-status" onchange="renderTable()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:border-indigo-500 outline-none">
+                            <option value="all">Todos los estados</option>
+                            <option value="En espera">En espera</option>
+                            <option value="En atención">En atención</option>
+                            <option value="Atendido">Atendido</option>
+                        </select>
+
+                        <!-- Filtro de fecha -->
+                        <select id="admin-filter-date" onchange="renderTable()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:border-indigo-500 outline-none">
+                            <option value="all">Todas las fechas</option>
+                            <option value="today">Solo hoy</option>
+                        </select>
+
+                        <!-- Ordenamiento -->
+                        <select id="admin-sort" onchange="renderTable()" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:border-indigo-500 outline-none">
+                            <option value="oldest">Orden de llegada (Ticket ↑)</option>
+                            <option value="newest">Más recientes primero (Ticket ↓)</option>
+                            <option value="az">Nombre (A - Z)</option>
+                            <option value="za">Nombre (Z - A)</option>
+                        </select>
+
+                        <!-- Privacidad DNI -->
+                        <button onclick="toggleDniMask()" id="btn-toggle-mask" class="inline-flex items-center gap-1.5 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer" title="Ocultar o mostrar dígitos del DNI">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            <span id="mask-btn-text">Ocultar DNI</span>
+                        </button>
+
+                        <!-- Exportar CSV / Excel -->
+                        <button onclick="exportToCSV()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Exportar Excel (CSV)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Herramientas Secundarias (Datos de prueba / Limpiar) -->
+                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-500 font-medium">Mostrando <strong id="showing-count" class="text-slate-800">0</strong> registros</span>
+                    <div class="flex items-center gap-3">
+                        <button onclick="loadSampleData()" class="text-indigo-600 hover:text-indigo-800 font-semibold hover:underline cursor-pointer">
+                            + Cargar 5 registros de ejemplo
+                        </button>
+                        <span class="text-slate-300">|</span>
+                        <button onclick="confirmClearAll()" class="text-rose-600 hover:text-rose-800 font-semibold hover:underline cursor-pointer">
+                            Vaciar todos los registros
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Registros -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4 w-24">Ticket</th>
+                                <th class="py-3.5 px-4">Nombre Completo</th>
+                                <th class="py-3.5 px-4 w-40">DNI</th>
+                                <th class="py-3.5 px-4 w-44">Fecha y Hora</th>
+                                <th class="py-3.5 px-4 w-36">Estado</th>
+                                <th class="py-3.5 px-4 w-48 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Filas generadas dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Estado Vacío -->
+                <div id="empty-table-state" class="hidden py-14 px-4 text-center">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-800">No se encontraron registros</h3>
+                    <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Aún no hay asistentes registrados o ninguno coincide con los filtros de búsqueda actuales.</p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ================================================= -->
+    <!-- MODALES DEL SISTEMA (LOGIN, EDICIÓN, CONFIRMACIÓN)-->
+    <!-- ================================================= -->
+
+    <!-- Modal 1: Acceso Protegido al Panel -->
+    <div id="modal-login" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-fade-in">
+            <div class="flex justify-between items-start mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <button onclick="closeModal('modal-login')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <h3 class="text-xl font-extrabold text-slate-900">Acceso al Panel de Control</h3>
+            <p class="text-sm text-slate-500 mt-1">Esta área está protegida. Ingrese la contraseña administrativa para continuar.</p>
+
+            <form id="admin-login-form" class="mt-5 space-y-4">
+                <div>
+                    <label for="admin-password-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Contraseña / PIN</label>
+                    <input 
+                        type="password" 
+                        id="admin-password-input" 
+                        placeholder="••••••••"
+                        class="w-full px-4 py-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:border-indigo-600 outline-none transition-all"
+                        required
+                    >
+                    <p id="login-error-msg" class="hidden mt-2 text-xs font-semibold text-rose-600">Contraseña incorrecta. Intente nuevamente.</p>
+                </div>
+
+                <!-- Nota discreta de clave demo -->
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center justify-between text-xs text-slate-600">
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                        Clave de demostración:
+                    </span>
+                    <code id="demo-pass-hint" class="font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200 text-indigo-700">admin123</code>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeModal('modal-login')" class="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer">
+                        Desbloquear
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Editar Registro -->
+    <div id="modal-edit" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-fade-in">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-xl font-extrabold text-slate-900">Editar Registro</h3>
+                <button onclick="closeModal('modal-edit')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="edit-record-form" class="space-y-4">
+                <input type="hidden" id="edit-record-id">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nombre Completo</label>
+                    <input type="text" id="edit-fullname" required class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-slate-900 font-medium focus:bg-white focus:border-indigo-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">DNI (8 dígitos)</label>
+                    <input type="text" id="edit-dni" maxlength="8" inputmode="numeric" required class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-slate-900 font-mono font-bold focus:bg-white focus:border-indigo-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Estado de Atención</label>
+                    <select id="edit-status" class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-slate-900 font-medium focus:bg-white focus:border-indigo-600 outline-none">
+                        <option value="En espera">En espera</option>
+                        <option value="En atención">En atención</option>
+                        <option value="Atendido">Atendido</option>
+                    </select>
+                </div>
+                <p id="edit-error-msg" class="hidden text-xs font-semibold text-rose-600"></p>
+    <!-- Lógica de Aplicación + Firebase Firestore + Sincronización Multi-Pestaña -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // ESTADO GLOBAL Y LLAVES DE PERSISTENCIA
+        // ==========================================
+        const STORAGE_KEYS = {
+            RECORDS: 'registro_agil_records_v2',
+            CURRENT_TICKET: 'registro_agil_current_ticket_v2',
+            ADMIN_PWD: 'registro_agil_admin_pwd_v2'
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let useCloudStorage = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'registro-agil-app';
+
+        // Cargar estado inicial desde localStorage para persistencia y multi-pestaña
+        let records = loadLocalRecords();
+        let currentServingTicket = loadLocalCurrentTicket(); // null o número de ticket en atención
+        let lastRegisteredTicket = null; // Último ticket emitido en esta pantalla para actualizar su comprobante en vivo
+        let adminPassword = localStorage.getItem(STORAGE_KEYS.ADMIN_PWD) || 'admin123';
+        let isAdminAuthenticated = sessionStorage.getItem('admin_panel_auth') === 'true';
+        let maskDni = false;
+        let pendingConfirmAction = null;
+
+        function loadLocalRecords() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.RECORDS);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function loadLocalCurrentTicket() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_TICKET);
+                if (raw === null || raw === '' || raw === 'null') return null;
+                const num = Number(raw);
+                return isNaN(num) || num <= 0 ? null : num;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+                localStorage.setItem(STORAGE_KEYS.CURRENT_TICKET, currentServingTicket === null ? 'null' : String(currentServingTicket));
+            } catch (e) {
+                console.warn('No se pudo guardar en localStorage:', e);
+            }
+        }
+
+        // Escuchar cambios desde otras pestañas/ventanas en tiempo real (evento storage)
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEYS.RECORDS) {
+                records = loadLocalRecords();
+                updateAllUI();
+            } else if (e.key === STORAGE_KEYS.CURRENT_TICKET) {
+                currentServingTicket = loadLocalCurrentTicket();
+                updateAllUI();
+            } else if (e.key === STORAGE_KEYS.ADMIN_PWD && e.newValue) {
+                adminPassword = e.newValue;
+                const hintEl = document.getElementById('demo-pass-hint');
+                if (hintEl) hintEl.textContent = adminPassword;
+            }
+        });
+
+        // ==========================================
+        // INICIALIZACIÓN DE FIREBASE Y AUTENTICACIÓN
+        // ==========================================
+        async function initBackend() {
+            const dot = document.getElementById('connection-dot');
+            const text = document.getElementById('connection-text');
+
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    currentUser = auth.currentUser;
+                    if (currentUser) {
+                        useCloudStorage = true;
+                        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                        text.textContent = 'Sincronizado en tiempo real';
+                        subscribeToRealtimeData();
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Iniciando en modo local multi-pestaña:', err);
+            }
+
+            // Modo localStorage + sincronización instantánea entre pestañas
+            useCloudStorage = false;
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            text.textContent = 'Cola en vivo activa';
+            updateAllUI();
+        }
+
+        // Suscripción en tiempo real a Firestore (cuando está configurado)
+        function subscribeToRealtimeData() {
+            if (!db || !currentUser) return;
+
+            const registrosRef = collection(db, 'artifacts', appId, 'public', 'data', 'registros');
+            onSnapshot(registrosRef, (snapshot) => {
+                const loaded = [];
+                snapshot.forEach((docSnap) => {
+                    loaded.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                loaded.sort((a, b) => (a.ticketNumber || 0) - (b.ticketNumber || 0));
+                records = loaded;
+                saveLocalState();
+                updateAllUI();
+            }, (error) => {
+                console.error('Error al escuchar registros:', error);
+            });
+
+            // Escuchar turno actual y clave compartida
+            const queueDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'queue_state');
+            onSnapshot(queueDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    currentServingTicket = data.currentServingTicket ?? null;
+                    saveLocalState();
+                    updateAllUI();
+                }
+            }, () => {});
+
+            const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'security');
+            onSnapshot(configDocRef, (docSnap) => {
+                if (docSnap.exists() && docSnap.data().password) {
+                    adminPassword = docSnap.data().password;
+                    localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, adminPassword);
+                    const hintEl = document.getElementById('demo-pass-hint');
+                    if (hintEl) hintEl.textContent = adminPassword;
+                }
+            }, () => {});
+        }
+
+        async function syncQueueStateToCloud() {
+            saveLocalState();
+            if (useCloudStorage && db && currentUser) {
+                try {
+                    const queueDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'queue_state');
+                    await setDoc(queueDocRef, {
+                        currentServingTicket: currentServingTicket,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) {
+                    console.warn('Error sincronizando estado de cola:', err);
+                }
+            }
+        }
+
+        // ==========================================
+        // VALIDACIÓN Y REGISTRO ÁGIL
+        // ==========================================
+        const inputFullname = document.getElementById('input-fullname');
+        const inputDni = document.getElementById('input-dni');
+        const registerForm = document.getElementById('quick-register-form');
+
+        inputFullname.addEventListener('input', () => {
+            const val = inputFullname.value.trim();
+            const statusEl = document.getElementById('name-status');
+            const errEl = document.getElementById('error-fullname');
+
+            if (val.length >= 3) {
+                statusEl.textContent = '✓ Válido';
+                statusEl.className = 'text-xs font-bold text-emerald-600';
+                errEl.classList.add('hidden');
+                inputFullname.classList.remove('border-rose-400');
+            } else {
+                statusEl.textContent = 'Mín. 3 caracteres';
+                statusEl.className = 'text-xs font-medium text-slate-400';
+            }
+        });
+
+        inputDni.addEventListener('input', (e) => {
+            let clean = e.target.value.replace(/\D/g, '').slice(0, 8);
+            e.target.value = clean;
+
+            const counterEl = document.getElementById('dni-counter');
+            const validBadge = document.getElementById('dni-valid-badge');
+            const errEl = document.getElementById('error-dni');
+            const errText = document.getElementById('error-dni-text');
+
+            counterEl.textContent = `${clean.length} / 8 dígitos`;
+
+            if (clean.length === 8) {
+                const duplicate = records.find(r => r.dni === clean);
+                if (duplicate) {
+                    counterEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
+                    validBadge.classList.add('hidden');
+                    errEl.classList.remove('hidden');
+                    errText.textContent = `Este DNI ya pertenece a: ${duplicate.fullName} (Ticket #${String(duplicate.ticketNumber).padStart(3, '0')}).`;
+                    inputDni.classList.add('border-amber-400');
+                } else {
+                    counterEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700';
+                    validBadge.classList.remove('hidden');
+                    errEl.classList.add('hidden');
+                    inputDni.classList.remove('border-rose-400', 'border-amber-400');
+                }
+            } else {
+                counterEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500';
+                validBadge.classList.add('hidden');
+                errEl.classList.add('hidden');
+                inputDni.classList.remove('border-rose-400', 'border-amber-400');
+            }
+        });
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const rawName = inputFullname.value.trim();
+            const cleanDni = inputDni.value.trim();
+            let hasError = false;
+
+            if (rawName.length < 3) {
+                document.getElementById('error-fullname').classList.remove('hidden');
+                inputFullname.classList.add('border-rose-400');
+                inputFullname.focus();
+                hasError = true;
+            }
+
+            if (!/^\d{8}$/.test(cleanDni)) {
+                document.getElementById('error-dni-text').textContent = 'El DNI debe contener exactamente 8 dígitos numéricos.';
+                document.getElementById('error-dni').classList.remove('hidden');
+                inputDni.classList.add('border-rose-400');
+                if (!hasError) inputDni.focus();
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            const duplicate = records.find(r => r.dni === cleanDni);
+            if (duplicate) {
+                document.getElementById('error-dni-text').textContent = `DNI duplicado: Ya registrado a nombre de ${duplicate.fullName}.`;
+                document.getElementById('error-dni').classList.remove('hidden');
+                showToast(`El DNI ${cleanDni} ya se encuentra registrado`, 'warning');
+                inputDni.focus();
+                inputDni.select();
+                return;
+            }
+
+            const formattedName = rawName
+                .split(/\s+/)
+                .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                .join(' ');
+
+            const maxTicket = records.reduce((max, r) => Math.max(max, r.ticketNumber || 0), 0);
+            const nextTicket = maxTicket + 1;
+            const now = new Date();
+
+            const newRecord = {
+                ticketNumber: nextTicket,
+                fullName: formattedName,
+                dni: cleanDni,
+                timestamp: now.toISOString(),
+                dateStr: getLocalDateString(now),
+                timeStr: now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                status: 'En espera'
+            };
+
+            const btnSubmit = document.getElementById('btn-submit-register');
+            btnSubmit.disabled = true;
+            btnSubmit.classList.add('opacity-75');
+
+            try {
+                if (useCloudStorage && db && currentUser) {
+                    const registrosRef = collection(db, 'artifacts', appId, 'public', 'data', 'registros');
+                    await addDoc(registrosRef, newRecord);
+                } else {
+                    newRecord.id = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                    records.push(newRecord);
+                    saveLocalState();
+                    updateAllUI();
+                }
+
+                lastRegisteredTicket = newRecord;
+                showTicketConfirmation(newRecord);
+                showToast(`¡Registro exitoso! Tu Ticket es #${String(nextTicket).padStart(3, '0')}`, 'success');
+
+                const isKiosk = document.getElementById('kiosk-mode-toggle').checked;
+                resetRegistrationForm(isKiosk);
+
+            } catch (error) {
+                console.error('Error al guardar registro:', error);
+                showToast('Ocurrió un error al guardar el registro.', 'error');
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-75');
+            }
+        });
+
+        window.resetRegistrationForm = function(shouldFocus = true) {
+            registerForm.reset();
+            document.getElementById('name-status').textContent = 'Mín. 3 caracteres';
+            document.getElementById('name-status').className = 'text-xs font-medium text-slate-400';
+            document.getElementById('dni-counter').textContent = '0 / 8 dígitos';
+            document.getElementById('dni-counter').className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500';
+            document.getElementById('dni-valid-badge').classList.add('hidden');
+            document.getElementById('error-fullname').classList.add('hidden');
+            document.getElementById('error-dni').classList.add('hidden');
+            inputFullname.classList.remove('border-rose-400');
+            inputDni.classList.remove('border-rose-400', 'border-amber-400');
+
+            if (shouldFocus) {
+                setTimeout(() => inputFullname.focus(), 50);
+            }
+        };
+
+        // Renderiza y actualiza en vivo el comprobante final del usuario
+        function showTicketConfirmation(record) {
+            const card = document.getElementById('ticket-confirmation-card');
+            document.getElementById('ticket-number').textContent = `#${String(record.ticketNumber).padStart(3, '0')}`;
+            document.getElementById('ticket-time').textContent = `${record.dateStr} • ${record.timeStr}`;
+            document.getElementById('ticket-name').textContent = record.fullName;
+            document.getElementById('ticket-dni').textContent = record.dni;
+
+            updateConfirmationQueueStatus(record);
+            card.classList.remove('hidden');
+        }
+
+        function updateConfirmationQueueStatus(record) {
+            const servingEl = document.getElementById('ticket-current-serving');
+            const waitMsgEl = document.getElementById('ticket-wait-message');
+            if (!servingEl || !waitMsgEl || !record) return;
+
+            // Verificar si el registro fue actualizado en la lista
+            const freshRecord = records.find(r => r.ticketNumber === record.ticketNumber) || record;
+
+            if (!currentServingTicket) {
+                servingEl.textContent = 'En espera';
+                servingEl.className = 'text-2xl sm:text-3xl font-black tracking-tight text-amber-400 my-1.5';
+                const ahead = records.filter(r => r.status === 'En espera' && r.ticketNumber < freshRecord.ticketNumber).length;
+                waitMsgEl.textContent = ahead === 0
+                    ? 'Eres el primero en la fila (en espera de inicio)'
+                    : `En espera de inicio • ${ahead} ${ahead === 1 ? 'turno delante' : 'turnos delante'}`;
+                waitMsgEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 inline-block mx-auto';
+                return;
+            }
+
+            servingEl.textContent = `#${String(currentServingTicket).padStart(3, '0')}`;
+
+            if (freshRecord.status === 'En atención' || currentServingTicket === freshRecord.ticketNumber) {
+                servingEl.className = 'text-3xl sm:text-4xl font-black font-mono tracking-tight text-emerald-400 my-1.5 animate-pulse';
+                waitMsgEl.textContent = '¡Es tu turno! Acércate a ventanilla';
+                waitMsgEl.className = 'text-xs font-extrabold px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 inline-block mx-auto';
+            } else if (freshRecord.status === 'Atendido' || currentServingTicket > freshRecord.ticketNumber) {
+                servingEl.className = 'text-3xl sm:text-4xl font-black font-mono tracking-tight text-slate-300 my-1.5';
+                waitMsgEl.textContent = 'Este ticket ya fue atendido';
+                waitMsgEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-300 inline-block mx-auto';
+            } else {
+                servingEl.className = 'text-3xl sm:text-4xl font-black font-mono tracking-tight text-emerald-400 my-1.5';
+                const aheadCount = records.filter(r =>
+                    r.ticketNumber > currentServingTicket &&
+                    r.ticketNumber < freshRecord.ticketNumber &&
+                    r.status === 'En espera'
+                ).length + 1; // +1 incluye al que está siendo atendido actualmente
+
+                waitMsgEl.textContent = aheadCount === 1
+                    ? '¡Eres el siguiente! Falta 1 turno'
+                    : `Faltan ${aheadCount} turnos para tu atención`;
+                waitMsgEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/30 text-indigo-100 border border-indigo-400/30 inline-block mx-auto';
+            }
+        }
+
+        window.hideTicketCard = function() {
+            document.getElementById('ticket-confirmation-card').classList.add('hidden');
+            lastRegisteredTicket = null;
+        };
+
+        // ==========================================
+        // GESTIÓN DE COLA Y LLAMADO DE TURNOS (ADMIN)
+        // ==========================================
+        async function setTicketStatusInStorage(recordId, newStatus) {
+            if (useCloudStorage && db && currentUser) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registros', recordId), {
+                    status: newStatus
+                });
+            } else {
+                const idx = records.findIndex(r => r.id === recordId);
+                if (idx !== -1) records[idx].status = newStatus;
+            }
+        }
+
+        // Llamar al siguiente ticket pendiente en orden
+        window.callNextTicket = async function() {
+            const sorted = [...records].sort((a, b) => (a.ticketNumber || 0) - (b.ticketNumber || 0));
+            const currentRec = sorted.find(r => r.status === 'En atención' || r.ticketNumber === currentServingTicket);
+
+            // Buscar el siguiente ticket "En espera" posterior al actual (o el primero si no hay actual)
+            let nextRec = null;
+            if (currentRec) {
+                nextRec = sorted.find(r => r.ticketNumber > currentRec.ticketNumber && r.status === 'En espera')
+                       || sorted.find(r => r.status === 'En espera' && r.id !== currentRec.id);
+            } else {
+                nextRec = sorted.find(r => r.status === 'En espera');
+            }
+
+            if (!nextRec && !currentRec) {
+                showToast('No hay tickets en espera para llamar', 'warning');
+                return;
+            }
+
+            // Marcar el ticket actual como "Atendido"
+            if (currentRec && currentRec.status !== 'Atendido') {
+                await setTicketStatusInStorage(currentRec.id, 'Atendido');
+            }
+
+            if (nextRec) {
+                await setTicketStatusInStorage(nextRec.id, 'En atención');
+                currentServingTicket = nextRec.ticketNumber;
+                await syncQueueStateToCloud();
+                if (!useCloudStorage) updateAllUI();
+                showToast(`Llamando al Ticket #${String(nextRec.ticketNumber).padStart(3, '0')} - ${nextRec.fullName}`, 'success');
+            } else {
+                // Se atendió el último de la cola
+                currentServingTicket = null;
+                await syncQueueStateToCloud();
+                if (!useCloudStorage) updateAllUI();
+                showToast('Último ticket marcado como Atendido. Cola vacía.', 'info');
+            }
+        };
+
+        // Retroceder al ticket anterior
+        window.callPreviousTicket = async function() {
+            const sorted = [...records].sort((a, b) => (a.ticketNumber || 0) - (b.ticketNumber || 0));
+            if (sorted.length === 0) {
+                showToast('No hay tickets registrados', 'warning');
+                return;
+            }
+
+            const currentIdx = sorted.findIndex(r => r.ticketNumber === currentServingTicket);
+            let targetRec = null;
+
+            if (currentIdx > 0) {
+                // Devolver el actual a "En espera"
+                await setTicketStatusInStorage(sorted[currentIdx].id, 'En espera');
+                targetRec = sorted[currentIdx - 1];
+            } else if (currentIdx === -1) {
+                // Si está pausado, volver al último atendido o al último ticket
+                const attended = sorted.filter(r => r.status === 'Atendido');
+                targetRec = attended.length > 0 ? attended[attended.length - 1] : sorted[sorted.length - 1];
+            } else {
+                showToast('Ya estás en el primer ticket de la lista', 'info');
+                return;
+            }
+
+            if (targetRec) {
+                await setTicketStatusInStorage(targetRec.id, 'En atención');
+                currentServingTicket = targetRec.ticketNumber;
+                await syncQueueStateToCloud();
+                if (!useCloudStorage) updateAllUI();
+                showToast(`Retrocedido al Ticket #${String(targetRec.ticketNumber).padStart(3, '0')}`, 'info');
+            }
+        };
+
+        // Llamar directamente a un ticket específico desde la tabla
+        window.callSpecificTicket = async function(id) {
+            const target = records.find(r => r.id === id);
+            if (!target) return;
+
+            // Si había otro ticket "En atención", pasarlo a "Atendido"
+            for (const r of records) {
+                if (r.id !== id && r.status === 'En atención') {
+                    await setTicketStatusInStorage(r.id, 'Atendido');
+                }
+            }
+
+            await setTicketStatusInStorage(id, 'En atención');
+            currentServingTicket = target.ticketNumber;
+            await syncQueueStateToCloud();
+            if (!useCloudStorage) updateAllUI();
+            showToast(`Llamando ahora: Ticket #${String(target.ticketNumber).padStart(3, '0')} (${target.fullName})`, 'success');
+        };
+
+        // Pausar / Reiniciar atención actual
+        window.resetCurrentAttention = async function() {
+            if (!currentServingTicket) {
+                showToast('La atención ya se encuentra en espera de inicio', 'info');
+                return;
+            }
+            for (const r of records) {
+                if (r.status === 'En atención') {
+                    await setTicketStatusInStorage(r.id, 'En espera');
+                }
+            }
+            currentServingTicket = null;
+            await syncQueueStateToCloud();
+            if (!useCloudStorage) updateAllUI();
+            showToast('Atención pausada (en espera de inicio)', 'info');
+        };
+
+        // ==========================================
+        // NAVEGACIÓN Y SEGURIDAD DEL PANEL ADMIN
+        // ==========================================
+        window.switchView = function(viewName) {
+            const viewReg = document.getElementById('view-registro');
+            const viewAdm = document.getElementById('view-admin');
+            const navReg = document.getElementById('nav-registro');
+            const navAdm = document.getElementById('nav-admin');
+
+            if (viewName === 'registro') {
+                viewReg.classList.remove('hidden');
+                viewAdm.classList.add('hidden');
+                navReg.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+                navAdm.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-white/60';
+                updateAllUI();
+                setTimeout(() => inputFullname.focus(), 80);
+            } else if (viewName === 'admin') {
+                viewReg.classList.add('hidden');
+                viewAdm.classList.remove('hidden');
+                navAdm.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+                navReg.className = 'flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-white/60';
+                updateAllUI();
+            }
+        };
+
+        window.handleAdminNavClick = function() {
+            if (isAdminAuthenticated) {
+                switchView('admin');
+            } else {
+                document.getElementById('admin-password-input').value = '';
+                document.getElementById('login-error-msg').classList.add('hidden');
+                document.getElementById('demo-pass-hint').textContent = adminPassword;
+                openModal('modal-login');
+                setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+            }
+        };
+
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const entered = document.getElementById('admin-password-input').value;
+            if (entered === adminPassword) {
+                isAdminAuthenticated = true;
+                sessionStorage.setItem('admin_panel_auth', 'true');
+                updateLockIcon();
+                closeModal('modal-login');
+                switchView('admin');
+                showToast('Acceso concedido al Panel de Control', 'success');
+            } else {
+                document.getElementById('login-error-msg').classList.remove('hidden');
+                document.getElementById('admin-password-input').select();
+            }
+        });
+
+        window.lockAdminPanel = function() {
+            isAdminAuthenticated = false;
+            sessionStorage.removeItem('admin_panel_auth');
+            updateLockIcon();
+            switchView('registro');
+            showToast('Panel de Control bloqueado', 'info');
+        };
+
+        function updateLockIcon() {
+            const icon = document.getElementById('admin-lock-icon');
+            if (isAdminAuthenticated) {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>';
+                icon.classList.remove('text-slate-500');
+                icon.classList.add('text-emerald-600');
+            } else {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>';
+                icon.classList.remove('text-emerald-600');
+                icon.classList.add('text-slate-500');
+            }
+        }
+
+        window.openSecurityModal = function() {
+            document.getElementById('new-admin-password').value = adminPassword;
+            openModal('modal-security');
+        };
+
+        document.getElementById('security-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newPwd = document.getElementById('new-admin-password').value.trim();
+            if (newPwd.length < 4) {
+                showToast('La contraseña debe tener al menos 4 caracteres', 'error');
+                return;
+            }
+            adminPassword = newPwd;
+            localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, adminPassword);
+
+            if (useCloudStorage && db && currentUser) {
+                try {
+                    const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'security');
+                    await setDoc(configDocRef, { password: newPwd, updatedAt: new Date().toISOString() });
+                } catch (err) {
+                    console.warn('No se pudo sincronizar clave en nube:', err);
+                }
+            }
+
+            closeModal('modal-security');
+            showToast('Contraseña del panel actualizada correctamente', 'success');
+        });
+
+        // ==========================================
+        // RENDERIZADO DE KPIS, COLA EN VIVO Y TABLA
+        // ==========================================
+        function updateAllUI() {
+            const total = records.length;
+            const waitingCount = records.filter(r => r.status === 'En espera').length;
+            const attendedCount = records.filter(r => r.status === 'Atendido').length;
+
+            // Badge en nav
+            document.getElementById('admin-badge-count').textContent = total;
+
+            // KPIs
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-waiting').textContent = waitingCount;
+            document.getElementById('kpi-attended').textContent = attendedCount;
+
+            if (total > 0) {
+                const sortedByRecent = [...records].sort((a, b) => (b.ticketNumber || 0) - (a.ticketNumber || 0));
+                const latest = sortedByRecent[0];
+                document.getElementById('kpi-last-name').textContent = latest.fullName;
+                document.getElementById('kpi-last-time').textContent = `Ticket #${String(latest.ticketNumber).padStart(3, '0')} • ${latest.timeStr}`;
+            } else {
+                document.getElementById('kpi-last-name').textContent = 'Sin registros aún';
+                document.getElementById('kpi-last-time').textContent = '--:--:--';
+            }
+
+            // Actualizar indicador en vivo en pantalla de registro
+            const liveRegBadge = document.getElementById('live-reg-current-ticket');
+            if (liveRegBadge) {
+                if (currentServingTicket) {
+                    liveRegBadge.textContent = `Ticket #${String(currentServingTicket).padStart(3, '0')}`;
+                    liveRegBadge.className = 'font-mono font-extrabold text-sm sm:text-base px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200';
+                } else {
+                    liveRegBadge.textContent = 'En espera de inicio';
+                    liveRegBadge.className = 'font-semibold text-xs sm:text-sm px-3 py-1 rounded-xl bg-slate-100 text-slate-600 border border-slate-200';
+                }
+            }
+
+            // Actualizar comprobante final si está visible
+            if (lastRegisteredTicket && !document.getElementById('ticket-confirmation-card').classList.contains('hidden')) {
+                updateConfirmationQueueStatus(lastRegisteredTicket);
+            }
+
+            // Actualizar módulo de Control de Atención en Vivo en Panel Admin
+            const adminTicketDisp = document.getElementById('admin-current-ticket-display');
+            const adminPersonName = document.getElementById('admin-current-person-name');
+            const adminPersonMeta = document.getElementById('admin-current-person-meta');
+
+            if (currentServingTicket) {
+                const servingRecord = records.find(r => r.ticketNumber === currentServingTicket);
+                adminTicketDisp.textContent = `#${String(currentServingTicket).padStart(3, '0')}`;
+                if (servingRecord) {
+                    adminPersonName.textContent = servingRecord.fullName;
+                    adminPersonMeta.textContent = `DNI: ${servingRecord.dni} • Registrado a las ${servingRecord.timeStr} (${waitingCount} en espera)`;
+                } else {
+                    adminPersonName.textContent = `Ticket #${String(currentServingTicket).padStart(3, '0')} en atención`;
+                    adminPersonMeta.textContent = `${waitingCount} turnos pendientes en cola`;
+                }
+            } else {
+                adminTicketDisp.textContent = '---';
+                adminPersonName.textContent = 'En espera de iniciar llamados';
+                adminPersonMeta.textContent = waitingCount > 0
+                    ? `Hay ${waitingCount} ${waitingCount === 1 ? 'persona esperando' : 'personas esperando'} en fila.`
+                    : 'No hay personas en espera actualmente.';
+            }
+
+            renderTable();
+        }
+
+        window.renderTable = function() {
+            const tbody = document.getElementById('records-table-body');
+            const emptyState = document.getElementById('empty-table-state');
+            const searchQuery = document.getElementById('admin-search').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('admin-filter-status').value;
+            const dateFilter = document.getElementById('admin-filter-date').value;
+            const sortBy = document.getElementById('admin-sort').value;
+            const todayStr = getLocalDateString(new Date());
+
+            // Filtrar
+            let filtered = records.filter(item => {
+                const status = item.status || 'En espera';
+                const matchesSearch = !searchQuery || 
+                    item.fullName.toLowerCase().includes(searchQuery) || 
+                    item.dni.includes(searchQuery) ||
+                    String(item.ticketNumber).padStart(3, '0').includes(searchQuery) ||
+                    String(item.ticketNumber).includes(searchQuery);
+                const matchesStatus = statusFilter === 'all' || status === statusFilter;
+                const matchesDate = dateFilter === 'all' || (dateFilter === 'today' && item.dateStr === todayStr);
+                return matchesSearch && matchesStatus && matchesDate;
+            });
+
+            // Ordenar
+            filtered.sort((a, b) => {
+                if (sortBy === 'oldest') return (a.ticketNumber || 0) - (b.ticketNumber || 0);
+                if (sortBy === 'newest') return (b.ticketNumber || 0) - (a.ticketNumber || 0);
+                if (sortBy === 'az') return a.fullName.localeCompare(b.fullName);
+                if (sortBy === 'za') return b.fullName.localeCompare(a.fullName);
+                return 0;
+            });
+
+            document.getElementById('showing-count').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(rec => {
+                const status = rec.status || 'En espera';
+                const isServing = status === 'En atención';
+                const displayDni = maskDni ? `••••${rec.dni.slice(-4)}` : rec.dni;
+
+                let statusBadge = 'bg-amber-100 text-amber-800 border-amber-200';
+                let rowHighlight = 'hover:bg-slate-50/90';
+
+                if (status === 'En atención') {
+                    statusBadge = 'bg-emerald-500 text-white border-emerald-600 shadow-xs';
+                    rowHighlight = 'bg-emerald-50/70 hover:bg-emerald-50';
+                } else if (status === 'Atendido') {
+                    statusBadge = 'bg-slate-100 text-slate-600 border-slate-200';
+                }
+
+                return `
+                    <tr class="${rowHighlight} transition-colors group">
+                        <td class="py-3.5 px-4 font-mono font-extrabold ${isServing ? 'text-emerald-700' : 'text-indigo-600'}">
+                            #${String(rec.ticketNumber).padStart(3, '0')}
+                        </td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            ${escapeHTML(rec.fullName)}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="inline-flex items-center gap-2 font-mono font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                <span>${displayDni}</span>
+                                <button onclick="copyDni('${rec.dni}')" class="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer" title="Copiar DNI">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 text-xs">
+                            <div class="font-semibold text-slate-800">${rec.dateStr}</div>
+                            <div>${rec.timeStr}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${statusBadge}">
+                                ${isServing ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>' : ''}
+                                ${status}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button onclick="callSpecificTicket('${rec.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${isServing ? 'bg-emerald-600 text-white' : 'bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white'}" title="Llamar a este ticket ahora">
+                                    ${isServing ? 'Atendiendo' : 'Llamar'}
+                                </button>
+                                <button onclick="openEditModal('${rec.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer" title="Editar registro">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                </button>
+                                <button onclick="confirmDeleteRecord('${rec.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer" title="Eliminar registro">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.toggleDniMask = function() {
+            maskDni = !maskDni;
+            document.getElementById('mask-btn-text').textContent = maskDni ? 'Mostrar DNI' : 'Ocultar DNI';
+            renderTable();
+        };
+
+        window.copyDni = function(dni) {
+            const tempInput = document.createElement('input');
+            tempInput.value = dni;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`DNI ${dni} copiado al portapapeles`, 'info');
+        };
+
+        // ==========================================
+        // EDICIÓN, ELIMINACIÓN Y HERRAMIENTAS
+        // ==========================================
+        window.openEditModal = function(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById('edit-record-id').value = rec.id;
+            document.getElementById('edit-fullname').value = rec.fullName;
+            document.getElementById('edit-dni').value = rec.dni;
+            document.getElementById('edit-status').value = rec.status || 'En espera';
+            document.getElementById('edit-error-msg').classList.add('hidden');
+            openModal('modal-edit');
+        };
+
+        document.getElementById('edit-dni').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
+        });
+
+        document.getElementById('edit-record-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-record-id').value;
+            const newName = document.getElementById('edit-fullname').value.trim();
+            const newDni = document.getElementById('edit-dni').value.trim();
+            const newStatus = document.getElementById('edit-status').value;
+            const errEl = document.getElementById('edit-error-msg');
+
+            if (newName.length < 3) {
+                errEl.textContent = 'El nombre debe tener al menos 3 caracteres.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (!/^\d{8}$/.test(newDni)) {
+                errEl.textContent = 'El DNI debe tener exactamente 8 dígitos.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            const dup = records.find(r => r.dni === newDni && r.id !== id);
+            if (dup) {
+                errEl.textContent = `Ya existe otro registro con el DNI ${newDni}.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const targetRec = records.find(r => r.id === id);
+                if (newStatus === 'En atención' && targetRec) {
+                    for (const r of records) {
+                        if (r.id !== id && r.status === 'En atención') {
+                            await setTicketStatusInStorage(r.id, 'Atendido');
+                        }
+                    }
+                    currentServingTicket = targetRec.ticketNumber;
+                    await syncQueueStateToCloud();
+                } else if (targetRec && currentServingTicket === targetRec.ticketNumber && newStatus !== 'En atención') {
+                    currentServingTicket = null;
+                    await syncQueueStateToCloud();
+                }
+
+                if (useCloudStorage && db && currentUser) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'registros', id);
+                    await updateDoc(docRef, {
+                        fullName: newName,
+                        dni: newDni,
+                        status: newStatus
+                    });
+                } else {
+                    const idx = records.findIndex(r => r.id === id);
+                    if (idx !== -1) {
+                        records[idx].fullName = newName;
+                        records[idx].dni = newDni;
+                        records[idx].status = newStatus;
+                        saveLocalState();
+                        updateAllUI();
+                    }
+                }
+                closeModal('modal-edit');
+                showToast('Registro actualizado con éxito', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Error al actualizar registro', 'error');
+            }
+        });
+
+        window.confirmDeleteRecord = function(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+
+            openConfirmModal(
+                '¿Eliminar este registro?',
+                `Se eliminará permanentemente a ${rec.fullName} (DNI: ${rec.dni}).`,
+                async () => {
+                    try {
+                        if (currentServingTicket === rec.ticketNumber) {
+                            currentServingTicket = null;
+                            await syncQueueStateToCloud();
+                        }
+                        if (useCloudStorage && db && currentUser) {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registros', id));
+                        } else {
+                            records = records.filter(r => r.id !== id);
+                            saveLocalState();
+                            updateAllUI();
+                        }
+                        showToast('Registro eliminado', 'info');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al eliminar', 'error');
+                    }
+                }
+            );
+        };
+
+        window.confirmClearAll = function() {
+            if (records.length === 0) {
+                showToast('No hay registros para vaciar', 'info');
+                return;
+            }
+            openConfirmModal(
+                '¿Vaciar toda la base de datos?',
+                `Se eliminarán los ${records.length} registros y se reiniciará la cola de atención.`,
+                async () => {
+                    try {
+                        currentServingTicket = null;
+                        await syncQueueStateToCloud();
+                        if (useCloudStorage && db && currentUser) {
+                            const promises = records.map(r => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'registros', r.id)));
+                            await Promise.all(promises);
+                        } else {
+                            records = [];
+                            saveLocalState();
+                            updateAllUI();
+                        }
+                        showToast('Base de datos y cola reiniciadas correctamente', 'success');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al vaciar registros', 'error');
+                    }
+                }
+            );
+        };
+
+        window.loadSampleData = async function() {
+            const samples = [
+                { fullName: 'Carlos Alberto Mendoza Ríos', dni: '45821930' },
+                { fullName: 'Lucía Fernanda Paredes Vega', dni: '72940185' },
+                { fullName: 'Jorge Luis Huamán Salazar', dni: '09482716' },
+                { fullName: 'Valeria Sofía Castillo Rojas', dni: '76123984' },
+                { fullName: 'Miguel Ángel Chávez Morales', dni: '41298374' }
+            ];
+
+            let maxTicket = records.reduce((max, r) => Math.max(max, r.ticketNumber || 0), 0);
+            let addedCount = 0;
+
+            for (const s of samples) {
+                if (records.some(r => r.dni === s.dni)) continue;
+                maxTicket++;
+                const now = new Date();
+                const item = {
+                    ticketNumber: maxTicket,
+                    fullName: s.fullName,
+                    dni: s.dni,
+                    timestamp: now.toISOString(),
+                    dateStr: getLocalDateString(now),
+                    timeStr: now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                    status: 'En espera'
+                };
+
+                if (useCloudStorage && db && currentUser) {
+                    const registrosRef = collection(db, 'artifacts', appId, 'public', 'data', 'registros');
+                    await addDoc(registrosRef, item);
+                } else {
+                    item.id = 'sample_' + Date.now() + '_' + addedCount;
+                    records.push(item);
+                }
+                addedCount++;
+            }
+
+            if (!useCloudStorage) {
+                saveLocalState();
+                updateAllUI();
+            }
+            if (addedCount > 0) {
+                showToast(`Se cargaron ${addedCount} registros de demostración`, 'success');
+            } else {
+                showToast('Los registros de ejemplo ya están cargados', 'info');
+            }
+        };
+
+        window.exportToCSV = function() {
+            if (records.length === 0) {
+                showToast('No hay registros para exportar', 'warning');
+                return;
+            }
+
+            const headers = ['Ticket', 'Nombre Completo', 'DNI', 'Fecha', 'Hora', 'Estado'];
+            const rows = records.map(r => [
+                `#${String(r.ticketNumber).padStart(3, '0')}`,
+                `"${r.fullName.replace(/"/g, '""')}"`,
+                `="${r.dni}"`,
+                r.dateStr,
+                r.timeStr,
+                r.status || 'En espera'
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const dateSlug = getLocalDateString(new Date()).replace(/\//g, '-');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Registros_Turnos_${dateSlug}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Archivo CSV descargado listo para Excel', 'success');
+        };
+
+        // ==========================================
+        // UTILIDADES DE INTERFAZ Y MODALES
+        // ==========================================
+        window.openModal = function(id) {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmAction = onConfirm;
+            openModal('modal-confirm');
+        }
+
+        document.getElementById('confirm-accept-btn').addEventListener('click', () => {
+            closeModal('modal-confirm');
+            if (typeof pendingConfirmAction === 'function') {
+                pendingConfirmAction();
+                pendingConfirmAction = null;
+            }
+        });
+
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-400',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-indigo-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border-l-4 text-sm font-semibold animate-fade-in ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span class="flex-1">${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        };
+
+        function getLocalDateString(dateObj) {
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const y = dateObj.getFullYear();
+            return `${d}/${m}/${y}`;
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // Arrancar aplicación
+        window.addEventListener('DOMContentLoaded', () => {
+            updateLockIcon();
+            initBackend();
+            inputFullname.focus();
+        });
+    </script>
+</body>
+</html>
